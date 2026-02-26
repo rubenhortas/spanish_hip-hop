@@ -10,6 +10,7 @@ import difflib
 import multiprocessing
 import signal
 from collections import defaultdict
+from typing import Tuple
 
 from config.config import CSV_FILE, CsvPosition, CSV_DELIMITER
 from crosscutting.strings import DONE, DUPLICATES, NO_DUPLICATES_FOUND, LOOKING_FOR_DUPLICATES_IN, SIMILARS
@@ -47,7 +48,7 @@ class Line:
         self.summary_info = f"'{csv_line[CsvPosition.ID.value]}{CSV_DELIMITER}{csv_line[CsvPosition.ARTIST.value]}{CSV_DELIMITER}{csv_line[CsvPosition.TITLE.value]}{CSV_DELIMITER}...'"
 
 
-def _get_duplicates(csv_lines: list) -> (list, list):
+def _get_duplicates(csv_lines: list) -> Tuple[list, list]:
     lines = [Line(csv_line) for csv_line in csv_lines]
     lines.sort()
     lines_dict = defaultdict(list)
@@ -58,7 +59,7 @@ def _get_duplicates(csv_lines: list) -> (list, list):
     duplicates = []
     similar = []
 
-    with multiprocessing.Pool(processes=multiprocessing.cpu_count()) as pool:
+    with multiprocessing.Pool(processes=max(1, multiprocessing.cpu_count() -1)) as pool:
         keys_to_process = [key for key in lines_dict if len(lines_dict[key]) > 1]
         results = pool.map(_compare, [lines_dict[key] for key in keys_to_process])
 
@@ -74,7 +75,7 @@ def _get_duplicates(csv_lines: list) -> (list, list):
     return duplicates, similar
 
 
-def _compare(lines: list) -> (list, list):
+def _compare(lines: list) -> Tuple[list, list]:
     duplicates = defaultdict(list)
     similar = defaultdict(list)
     lines_num = len(lines)
